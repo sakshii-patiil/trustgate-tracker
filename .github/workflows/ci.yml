@@ -11,8 +11,14 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # NFR-1: CI is offline-by-default and mock-only. No repo secrets are configured or needed.
+      TRACKER_ENV: development
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the secret scan
 
       - name: Check team scaffold
         run: |
@@ -24,21 +30,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
-      # Placeholder: the developer agent replaces these steps with real lint,
-      # unit tests and demo once the CTO approves the spec.
-      - name: Lint (when code exists)
+      - name: Install
         run: |
-          if git ls-files '*.py' | grep -q .; then
-            pip install ruff && ruff check .
-          else
-            echo "No Python code yet, skipping lint"
-          fi
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
 
-      - name: Tests (when tests exist)
+      - name: Secret scan (tracked files)
+        run: python scripts/secret_scan.py
+
+      - name: Secret scan (gitleaks, full history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          # Automatic per-run token, not a configured secret.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lint (ruff check)
+        run: ruff check .
+
+      - name: Format (ruff format --check)
+        run: ruff format --check .
+
+      - name: Tests with coverage (pytest)
+        run: pytest --cov=tracker --cov-report=term-missing --cov-fail-under=85
+
+      - name: Acceptance criteria have tests
+        run: python scripts/check_ac_coverage.py TR-1
+
+      - name: CLI smoke (init twice, help)
         run: |
-          if [ -d tests ]; then
-            pip install pytest && pytest -q
-          else
-            echo "No tests yet, skipping"
-          fi
+          tracker --help
+          TRACKER_DATABASE_URL=sqlite:///./ci-smoke.db tracker init
+          TRACKER_DATABASE_URL=sqlite:///./ci-smoke.db tracker init
+
+      - name: Dependency audit (pip-audit)
+        run: pip-audit --skip-editable

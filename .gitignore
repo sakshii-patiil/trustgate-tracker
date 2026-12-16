@@ -12,3 +12,9 @@ htmlcov/
 .pytest_cache/
 runs/
 .DS_Store
+!.env.example
+*.db
+*.db-journal
+*.egg-info/
+.ruff_cache/
+coverage.xml
