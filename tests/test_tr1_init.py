@@ -94,3 +94,15 @@ def test_tr1_ac2_init_db_returns_head_and_migrations_packaged(db_url: str) -> No
 @pytest.mark.ac("TR-1.AC2")
 def test_tr1_ac2_current_revision_none_before_init(db_url: str) -> None:
     assert current_revision(db_url) is None
+
+
+@pytest.mark.ac("TR-1.AC2")
+@pytest.mark.parametrize("bad_url", ["not a url", "nosuchdialect://localhost/db"])
+def test_tr1_ac2_init_invalid_database_url_prints_short_error(
+    bad_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRACKER_DATABASE_URL", bad_url)
+    result = runner.invoke(app, ["init"])
+    assert result.exit_code == 1
+    assert "TRACKER_DATABASE_URL" in result.output
+    assert "Traceback" not in result.output

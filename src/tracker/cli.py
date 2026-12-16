@@ -44,10 +44,21 @@ def _root(
 @app.command()
 def init() -> None:
     """Create the database (TRACKER_DATABASE_URL) and apply all migrations."""
+    from sqlalchemy.exc import SQLAlchemyError
+
     from tracker.db import init_db
 
     settings = load_settings()
-    revision = init_db(settings.database_url)
+    try:
+        revision = init_db(settings.database_url)
+    except SQLAlchemyError as exc:
+        reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        typer.echo(
+            f"Error: cannot initialise the database at TRACKER_DATABASE_URL "
+            f"({settings.database_url}): {reason}",
+            err=True,
+        )
+        raise typer.Exit(code=1) from exc
     typer.echo(f"Database ready at {settings.database_url} (schema revision {revision}).")
 
 
