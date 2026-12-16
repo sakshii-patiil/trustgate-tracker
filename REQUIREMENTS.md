@@ -1,6 +1,6 @@
 # Tracker: Requirements Document
 
-**Status:** Draft v0.1, awaiting CTO approval (no code until approved)
+**Status:** v1.0, Approved by CTO on 2026-12-16 (all open-question recommendations in section 6 accepted)
 **Author:** PM agent | **Approver:** CTO (Sakshi) | **Date:** 2026-12-16
 
 ---
@@ -254,7 +254,7 @@ As a QA engineer, I want one command that sets up a realistic demo, so that I ca
 - LLM providers other than Claude and the mock; hosted embedding services.
 - Production hosting, backups and high availability.
 
-## 6. Open questions for the CTO
+## 6. Open questions for the CTO (resolved: recommendations accepted 2026-12-16)
 
 Each question has the PM's recommended answer. Approving the spec without comment means accepting the recommendations.
 
